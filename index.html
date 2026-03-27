@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Color Toggle Button</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      background-color: #f0f0f0;
+      font-family: Arial, sans-serif;
+    }
+
+    #toggle-btn {
+      padding: 20px 40px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: white;
+      background-color: blue;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+
+    #toggle-btn.green {
+      background-color: green;
+    }
+  </style>
+</head>
+<body>
+  <button id="toggle-btn">Blue</button>
+
+  <script>
+    const btn = document.getElementById('toggle-btn');
+
+    btn.addEventListener('click', () => {
+      const isGreen = btn.classList.toggle('green');
+      btn.textContent = isGreen ? 'Green' : 'Blue';
+    });
+  </script>
+</body>
+</html>
