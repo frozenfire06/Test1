@@ -3,45 +3,453 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Color Toggle Button</title>
+  <title>Square Maker - Grid Block Game</title>
   <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
       display: flex;
-      justify-content: center;
+      flex-direction: column;
       align-items: center;
-      height: 100vh;
-      margin: 0;
-      background-color: #f0f0f0;
-      font-family: Arial, sans-serif;
+      min-height: 100vh;
+      background: #1a1a2e;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      color: #fff;
+      padding: 20px;
     }
 
-    #toggle-btn {
-      padding: 20px 40px;
-      font-size: 1.2rem;
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #3b82f6, #22c55e);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .scoreboard {
+      display: flex;
+      gap: 40px;
+      margin: 15px 0 20px;
+      padding: 15px 40px;
+      background: #16213e;
+      border-radius: 12px;
+      border: 1px solid #334;
+    }
+
+    .player-score {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .player-score .label {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      opacity: 0.8;
+    }
+
+    .player-score .score {
+      font-size: 2.5rem;
       font-weight: bold;
-      color: white;
-      background-color: blue;
+    }
+
+    .player-score.blue .label { color: #60a5fa; }
+    .player-score.blue .score { color: #3b82f6; }
+    .player-score.green .label { color: #4ade80; }
+    .player-score.green .score { color: #22c55e; }
+
+    .player-score.active {
+      position: relative;
+    }
+
+    .player-score.active::after {
+      content: '▲';
+      position: absolute;
+      bottom: -18px;
+      font-size: 0.8rem;
+    }
+
+    .player-score.active.blue::after { color: #3b82f6; }
+    .player-score.active.green::after { color: #22c55e; }
+
+    .turn-indicator {
+      font-size: 1rem;
+      margin-bottom: 15px;
+      height: 24px;
+    }
+
+    .turn-indicator.blue { color: #60a5fa; }
+    .turn-indicator.green { color: #4ade80; }
+
+    .grid-container {
+      position: relative;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(6, 70px);
+      grid-template-rows: repeat(6, 70px);
+      gap: 4px;
+    }
+
+    .cell {
+      width: 70px;
+      height: 70px;
+      background: #16213e;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #243;
+      position: relative;
+    }
+
+    .cell:hover:not(.taken) {
+      transform: scale(1.08);
+      border-color: #556;
+      background: #1e2d4a;
+    }
+
+    .cell.blue-turn:hover:not(.taken) {
+      border-color: #3b82f6;
+      box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+    }
+
+    .cell.green-turn:hover:not(.taken) {
+      border-color: #22c55e;
+      box-shadow: 0 0 15px rgba(34, 197, 94, 0.3);
+    }
+
+    .cell.taken {
+      cursor: not-allowed;
+    }
+
+    .cell .peg {
+      width: 12px;
+      height: 12px;
+      background: #334;
+      border-radius: 50%;
+    }
+
+    .cell .block {
+      width: 50px;
+      height: 50px;
+      border-radius: 8px;
+      animation: placeBlock 0.25s ease;
+    }
+
+    .cell .block.blue {
+      background: linear-gradient(135deg, #60a5fa, #2563eb);
+      box-shadow: 0 3px 10px rgba(59, 130, 246, 0.5);
+    }
+
+    .cell .block.green {
+      background: linear-gradient(135deg, #4ade80, #16a34a);
+      box-shadow: 0 3px 10px rgba(34, 197, 94, 0.5);
+    }
+
+    @keyframes placeBlock {
+      0% { transform: scale(0); opacity: 0; }
+      60% { transform: scale(1.15); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .square-flash {
+      position: absolute;
+      border: 3px solid;
+      border-radius: 6px;
+      pointer-events: none;
+      animation: flashSquare 0.8s ease forwards;
+      z-index: 10;
+    }
+
+    .square-flash.blue { border-color: #3b82f6; box-shadow: 0 0 20px rgba(59, 130, 246, 0.6); }
+    .square-flash.green { border-color: #22c55e; box-shadow: 0 0 20px rgba(34, 197, 94, 0.6); }
+
+    @keyframes flashSquare {
+      0% { opacity: 0; }
+      30% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    .score-popup {
+      position: absolute;
+      font-size: 1.5rem;
+      font-weight: bold;
+      pointer-events: none;
+      animation: popUp 1s ease forwards;
+      z-index: 20;
+    }
+
+    .score-popup.blue { color: #3b82f6; }
+    .score-popup.green { color: #22c55e; }
+
+    @keyframes popUp {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-40px) scale(1.4); }
+    }
+
+    .game-over {
+      margin-top: 20px;
+      padding: 20px 30px;
+      background: #16213e;
+      border-radius: 12px;
+      text-align: center;
+      border: 1px solid #334;
+    }
+
+    .game-over h2 { font-size: 1.5rem; margin-bottom: 8px; }
+    .game-over .winner.blue { color: #3b82f6; }
+    .game-over .winner.green { color: #22c55e; }
+    .game-over .winner.tie { color: #facc15; }
+
+    .restart-btn {
+      margin-top: 15px;
+      padding: 10px 30px;
+      font-size: 1rem;
+      font-weight: bold;
+      color: #fff;
+      background: linear-gradient(135deg, #3b82f6, #22c55e);
       border: none;
       border-radius: 8px;
       cursor: pointer;
-      transition: background-color 0.3s ease;
+      transition: transform 0.15s;
     }
 
-    #toggle-btn.green {
-      background-color: green;
-    }
+    .restart-btn:hover { transform: scale(1.05); }
   </style>
 </head>
 <body>
-  <button id="toggle-btn">Blue</button>
+  <h1>Square Maker</h1>
+
+  <div class="scoreboard">
+    <div class="player-score blue active" id="blue-score-box">
+      <span class="label">Blue</span>
+      <span class="score" id="blue-score">0</span>
+    </div>
+    <div class="player-score green" id="green-score-box">
+      <span class="label">Green</span>
+      <span class="score" id="green-score">0</span>
+    </div>
+  </div>
+
+  <div class="turn-indicator blue" id="turn-indicator">Blue's turn</div>
+
+  <div class="grid-container" id="grid-container">
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="game-over" id="game-over" style="display:none">
+    <h2>Game Over!</h2>
+    <div class="winner" id="winner-text"></div>
+    <button class="restart-btn" onclick="initGame()">Play Again</button>
+  </div>
 
   <script>
-    const btn = document.getElementById('toggle-btn');
+    const ROWS = 6;
+    const COLS = 6;
+    let board, currentPlayer, scores, gameActive;
 
-    btn.addEventListener('click', () => {
-      const isGreen = btn.classList.toggle('green');
-      btn.textContent = isGreen ? 'Green' : 'Blue';
-    });
+    function initGame() {
+      board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+      currentPlayer = 'blue';
+      scores = { blue: 0, green: 0 };
+      gameActive = true;
+
+      document.getElementById('blue-score').textContent = '0';
+      document.getElementById('green-score').textContent = '0';
+      document.getElementById('game-over').style.display = 'none';
+      updateTurnUI();
+      renderGrid();
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell' + (board[r][c] ? ' taken' : ` ${currentPlayer}-turn`);
+          cell.dataset.row = r;
+          cell.dataset.col = c;
+
+          if (board[r][c]) {
+            const block = document.createElement('div');
+            block.className = `block ${board[r][c]}`;
+            cell.appendChild(block);
+          } else {
+            const peg = document.createElement('div');
+            peg.className = 'peg';
+            cell.appendChild(peg);
+            cell.addEventListener('click', () => placeBlock(r, c));
+          }
+
+          grid.appendChild(cell);
+        }
+      }
+    }
+
+    function placeBlock(row, col) {
+      if (!gameActive || board[row][col]) return;
+
+      board[row][col] = currentPlayer;
+      const newSquares = findNewSquares(row, col, currentPlayer);
+
+      renderGrid();
+
+      if (newSquares.length > 0) {
+        const points = newSquares.length;
+        scores[currentPlayer] += points;
+        document.getElementById(`${currentPlayer}-score`).textContent = scores[currentPlayer];
+        showSquareAnimations(newSquares, currentPlayer);
+      }
+
+      if (isBoardFull()) {
+        gameActive = false;
+        showGameOver();
+        return;
+      }
+
+      currentPlayer = currentPlayer === 'blue' ? 'green' : 'blue';
+      updateTurnUI();
+      updateCellHovers();
+    }
+
+    function findNewSquares(row, col, player) {
+      const squares = [];
+
+      // Check all possible axis-aligned squares that include (row, col)
+      for (let r2 = 0; r2 < ROWS; r2++) {
+        for (let c2 = 0; c2 < COLS; c2++) {
+          if (r2 === row && c2 === col) continue;
+          if (board[r2][c2] !== player) continue;
+
+          // Two corners define an axis-aligned square in two ways:
+          // (row, col) and (r2, c2) share a side
+          const dr = r2 - row;
+          const dc = c2 - col;
+
+          // The placed block and (r2,c2) are two corners.
+          // For axis-aligned squares, we need the side length to match.
+          // Check if they form a top-left/bottom-right diagonal
+          if (dr !== 0 && dc !== 0 && Math.abs(dr) === Math.abs(dc)) {
+            // These two points are diagonal corners of a square
+            const corner1 = { r: row, c: c2 };
+            const corner2 = { r: r2, c: col };
+            if (isInBounds(corner1.r, corner1.c) && isInBounds(corner2.r, corner2.c) &&
+                board[corner1.r][corner1.c] === player && board[corner2.r][corner2.c] === player) {
+              const key = squareKey([
+                { r: row, c: col }, { r: row, c: c2 }, { r: r2, c: c2 }, { r: r2, c: col }
+              ]);
+              if (!squares.find(s => s.key === key)) {
+                squares.push({
+                  key,
+                  corners: [{ r: row, c: col }, { r: row, c: c2 }, { r: r2, c: c2 }, { r: r2, c: col }]
+                });
+              }
+            }
+          }
+        }
+      }
+
+      return squares;
+    }
+
+    function isInBounds(r, c) {
+      return r >= 0 && r < ROWS && c >= 0 && c < COLS;
+    }
+
+    function squareKey(corners) {
+      return corners.map(c => `${c.r},${c.c}`).sort().join('|');
+    }
+
+    function showSquareAnimations(squares, player) {
+      const container = document.getElementById('grid-container');
+      const gridEl = document.getElementById('grid');
+
+      squares.forEach(sq => {
+        const minR = Math.min(...sq.corners.map(c => c.r));
+        const maxR = Math.max(...sq.corners.map(c => c.r));
+        const minC = Math.min(...sq.corners.map(c => c.c));
+        const maxC = Math.max(...sq.corners.map(c => c.c));
+
+        const cellSize = 70;
+        const gap = 4;
+
+        const top = minR * (cellSize + gap);
+        const left = minC * (cellSize + gap);
+        const width = (maxC - minC) * (cellSize + gap) + cellSize;
+        const height = (maxR - minR) * (cellSize + gap) + cellSize;
+
+        const flash = document.createElement('div');
+        flash.className = `square-flash ${player}`;
+        flash.style.top = `${top}px`;
+        flash.style.left = `${left}px`;
+        flash.style.width = `${width}px`;
+        flash.style.height = `${height}px`;
+        container.appendChild(flash);
+
+        const popup = document.createElement('div');
+        popup.className = `score-popup ${player}`;
+        popup.textContent = '+1';
+        popup.style.top = `${top + height / 2 - 15}px`;
+        popup.style.left = `${left + width / 2 - 15}px`;
+        container.appendChild(popup);
+
+        setTimeout(() => {
+          flash.remove();
+          popup.remove();
+        }, 1000);
+      });
+    }
+
+    function updateTurnUI() {
+      const indicator = document.getElementById('turn-indicator');
+      indicator.textContent = `${currentPlayer.charAt(0).toUpperCase() + currentPlayer.slice(1)}'s turn`;
+      indicator.className = `turn-indicator ${currentPlayer}`;
+
+      const blueBox = document.getElementById('blue-score-box');
+      const greenBox = document.getElementById('green-score-box');
+      blueBox.classList.toggle('active', currentPlayer === 'blue');
+      greenBox.classList.toggle('active', currentPlayer === 'green');
+    }
+
+    function updateCellHovers() {
+      document.querySelectorAll('.cell:not(.taken)').forEach(cell => {
+        cell.classList.remove('blue-turn', 'green-turn');
+        cell.classList.add(`${currentPlayer}-turn`);
+      });
+    }
+
+    function isBoardFull() {
+      return board.every(row => row.every(cell => cell !== null));
+    }
+
+    function showGameOver() {
+      const gameOverEl = document.getElementById('game-over');
+      const winnerText = document.getElementById('winner-text');
+      gameOverEl.style.display = 'block';
+
+      if (scores.blue > scores.green) {
+        winnerText.className = 'winner blue';
+        winnerText.textContent = `Blue wins ${scores.blue} - ${scores.green}!`;
+      } else if (scores.green > scores.blue) {
+        winnerText.className = 'winner green';
+        winnerText.textContent = `Green wins ${scores.green} - ${scores.blue}!`;
+      } else {
+        winnerText.className = 'winner tie';
+        winnerText.textContent = `It's a tie! ${scores.blue} - ${scores.green}`;
+      }
+    }
+
+    initGame();
   </script>
 </body>
 </html>
