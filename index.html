@@ -254,7 +254,7 @@
   <script>
     const ROWS = 7;
     const COLS = 7;
-    let board, currentPlayer, scores, gameActive;
+    let board, currentPlayer, scores, gameActive, isAnimating = false;
 
     function initGame() {
       board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
@@ -297,7 +297,7 @@
     }
 
     function placeBlock(row, col) {
-      if (!gameActive || board[row][col]) return;
+      if (!gameActive || isAnimating || board[row][col]) return;
 
       board[row][col] = currentPlayer;
       const newSquares = findNewSquares(row, col, currentPlayer);
@@ -469,31 +469,70 @@
       board = newBoard;
     }
 
-    function applyGravity() {
+    function applyGravityAnimated() {
+      const cellSize = 74; // 70px + 4px gap
+      // Record positions before gravity
+      const moves = []; // { color, fromR, toR, col }
       for (let c = 0; c < COLS; c++) {
         const blocks = [];
         for (let r = 0; r < ROWS; r++) {
-          if (board[r][c]) blocks.push(board[r][c]);
+          if (board[r][c]) blocks.push({ color: board[r][c], fromR: r });
           board[r][c] = null;
         }
         let writeRow = ROWS - 1;
         for (let i = blocks.length - 1; i >= 0; i--) {
-          board[writeRow][c] = blocks[i];
+          board[writeRow][c] = blocks[i].color;
+          if (blocks[i].fromR !== writeRow) {
+            moves.push({ color: blocks[i].color, fromR: blocks[i].fromR, toR: writeRow, col: c });
+          }
           writeRow--;
         }
       }
+
+      if (moves.length === 0) {
+        renderGrid();
+        isAnimating = false;
+        return;
+      }
+
+      // Render the final board state
+      renderGrid();
+
+      // For each moved block, set initial offset and animate
+      const grid = document.getElementById('grid');
+      const cells = grid.children;
+      moves.forEach(m => {
+        const cellIndex = m.toR * COLS + m.col;
+        const block = cells[cellIndex].querySelector('.block');
+        if (block) {
+          const offset = (m.fromR - m.toR) * cellSize;
+          block.style.transition = 'none';
+          block.style.transform = `translateY(${offset}px)`;
+          block.style.animation = 'none';
+          // Force reflow
+          block.offsetHeight;
+          const duration = 0.15 + (m.toR - m.fromR) * 0.05;
+          block.style.transition = `transform ${duration}s ease-in`;
+          block.style.transform = 'translateY(0)';
+        }
+      });
+
+      // Unlock after longest animation
+      const maxDist = Math.max(...moves.map(m => m.toR - m.fromR));
+      const maxDuration = (0.15 + maxDist * 0.05) * 1000 + 50;
+      setTimeout(() => { isAnimating = false; }, maxDuration);
     }
 
     document.addEventListener('keydown', (e) => {
-      if (!gameActive) return;
+      if (!gameActive || isAnimating) return;
       if (e.key === 'ArrowRight') {
+        isAnimating = true;
         rotateBoardCW();
-        applyGravity();
-        renderGrid();
+        applyGravityAnimated();
       } else if (e.key === 'ArrowLeft') {
+        isAnimating = true;
         rotateBoardCCW();
-        applyGravity();
-        renderGrid();
+        applyGravityAnimated();
       }
     });
 
